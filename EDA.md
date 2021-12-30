@@ -321,5 +321,150 @@ fig.show()
 
 ```
 # https://developers.google.com/public-data/docs/canonical/states_csv
-pd.read_html("https://developers.google.com/public-data/docs/canonical/states_csv")[0]
+state_coordinate = pd.read_html("https://developers.google.com/public-data/docs/canonical/states_csv")[0]
 ```
+
+```
+# US States with Total Incident Count
+pulse_point_state_df = pulse_point_df.groupby(['state']).count()[['title']].reset_index().rename(columns={'title':'count'})
+
+# Missing US States
+state_coordinate[~state_coordinate.state.isin(pulse_point_state_df.state)].reset_index(drop=True)
+
+# Filter US States
+pulse_point_state_df = pulse_point_state_df.merge(state_coordinate, on='state', how='left')
+
+# drop Canadian provinces
+pulse_point_state_df.dropna(inplace=True)
+```
+
+## Choropleth USA
+
+![choropleth_map_US](https://user-images.githubusercontent.com/40615350/147725209-968d80d3-ece6-4147-b437-cc75e588ef4b.png)
+
+### Script
+
+```
+url = (
+    "https://raw.githubusercontent.com/python-visualization/folium/master/examples/data"
+)
+
+state_geo = f"{url}/us-states.json"
+state_data = pulse_point_state_df.iloc[:,[0,1]]
+
+m = folium.Map(location=[48, -102], zoom_start=4)
+
+folium.Choropleth(
+    geo_data=state_geo,
+    name="choropleth",
+    data=state_data,
+    columns=["state", "count"],
+    key_on="feature.id",
+    fill_color="YlGn",
+    fill_opacity=0.7,
+    line_opacity=0.2,
+    legend_name="Number of Incidents",
+).add_to(m)
+
+folium.LayerControl().add_to(m)
+
+m
+```
+### With Count marker
+
+![choropleth_map_US_marker](https://user-images.githubusercontent.com/40615350/147725345-823a43c8-1787-4ac7-9745-75675bd7ed77.png)
+
+#### Script
+```
+# icon credit : https://icon-icons.com/icon/location-sos-phone-call-help/68848
+# https://www.clipartmax.com/middle/m2H7i8G6N4H7b1N4_metallic-icon-royalty-free-cliparts-icone-sos-png/
+
+# custom icon : https://stackoverflow.com/a/68992396/11105356
+
+import folium
+
+for i in range(0, len(pulse_point_state_df)):
+  folium.Marker(
+    location = [pulse_point_state_df.iloc[i]['latitude'], pulse_point_state_df.iloc[i]['longitude']],
+    popup = folium.Popup(f"{pulse_point_state_df.iloc[i]['name']}\n{pulse_point_state_df.iloc[i]['count']}", parse_html=True),
+    icon=folium.features.CustomIcon('https://i.postimg.cc/JhmnMQXj/sos.png', icon_size=(24, 31))
+  ).add_to(m)
+m
+```
+
+### With Plotly
+
+![](https://github.com/ahmedshahriar/PulsePoint-Data-Analytics/raw/main/files/pulse_point_us_states.png)
+
+#### Script
+
+```
+# https://plotly.com/python/choropleth-maps
+
+fig = go.Figure(data=go.Choropleth(
+    locations=pulse_point_state_df['state'], # Spatial coordinates
+    z = pulse_point_state_df['count'].astype(float), # Data to be color-coded
+    locationmode = 'USA-states', # set of locations match entries in `locations`
+    colorscale = 'Reds',
+    colorbar_title = "Total Occurrences",
+))
+
+fig.update_layout(
+    title_text = 'US PulsePoint Emergencies Occurrences by State',
+    geo_scope='usa', # limite map scope to USA
+)
+
+fig.show()
+```
+
+# Incident Date & Time
+
+## Daily
+![fre_daily](https://user-images.githubusercontent.com/40615350/147725741-99fdf2a8-9312-47e1-b2a4-dab4c130c0dc.png)
+
+## Weekly
+![fre_weekly](https://user-images.githubusercontent.com/40615350/147725744-787767f3-d510-433c-9b9f-ddfd49b54b5e.png)
+
+## Day of Week
+![incident_by_day](https://user-images.githubusercontent.com/40615350/147725748-effa4611-2f2a-4636-88ff-dc9a58372057.png)
+
+## Time of the Day
+![Time of the Day](https://user-images.githubusercontent.com/40615350/147725750-1e13041d-45e7-41c6-9c5d-6384352013d7.png)
+
+**Top ten emergencies during 'Midnight' or 'Morning'** -
+
+**Midnight**:
+
+* Medical Emergency
+* Traffic Collision
+* Fire Alarm
+* Alarm
+* Public Service
+* Structure Fire
+* Refuse/Garbage Fire	
+* Mutual Aid
+* Residential Fire
+* Expanded Traffic Collision
+
+**Morning**:
+
+* Medical Emergency
+* Traffic Collision
+* Fire Alarm
+* Public Service
+* Refuse/Garbage Fire
+* Structure Fire
+* Fire
+* Residential Fire
+* Mutual Aid
+* Lift Assist
+
+# Key Insights
+
+* Most of the incidents occurred in California
+* Most incidents happened during midnight and in the morning throughout the week
+* Most of the emergency engagement lasted under 30 mins
+* The highest number of incidents happened on Sunday
+* The incidents’ number got increased after Covid-19 lockdown
+* Medical emergency was the highest occurring incident which was followed by traffic collision and fire alarm
+* Montgomery County, Milwaukee Fire, and Columbus Fire were the top active agencies during the five monthly period
