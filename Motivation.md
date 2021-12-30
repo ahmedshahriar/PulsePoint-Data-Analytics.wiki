@@ -9,7 +9,7 @@ Pulsepoint logs of the incidents can be used to identify the local pattern of em
 The dataset was collected via web scraping using python libraries. The logs were collected from **2021-05-02** to present
 
 Dataset Source 
-* [kaggle dataset](#)
+* [kaggle dataset](https://www.kaggle.com/ahmedshahriarsakib/pulsepoint-respond-local-threats-and-emergency)
 
 PulsePoint Respond Mobile APP UI (visual inspection of the data) : 
 
