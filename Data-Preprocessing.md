@@ -16,25 +16,25 @@ Such as -
 
 We can split the locations into multiple features -  
 
->### State
+> **State**
 Text after the last comma appears to be the short form of US states or Canadian provinces.
 
 **CA** -> California state
 
 **OR** -> Oregon state
 
->### City
+> **City**
 Text after second last comma appears to be city name (or town, county name)
 
 **MEDFORD** is a city in Oregon (last example - "E BARNETT RD, MEDFORD, OR")
 
->### Address
+> **Address**
 Apart from state and city name, the rest will be counted as address features if there are three comma-separated elements (texts)
 
->### Address_2
+> **Address_2**
 Apart from state, city, and address, the rest will be counted as extended address (**address_2**) feature if there are four comma-separated element/string 
 
-> ### Business
+> **Business**
 Bracket enclosed string will be counted as **Business Name**. 
 
 From the above example - **OJAI ARCADE (21002302)** and **MCMINNVILLE FIRE DEPARTMENT** are counted as **business feature** 
