@@ -14,3 +14,21 @@ Dataset Source
 PulsePoint Respond Mobile APP UI (visual inspection of the data) : 
 
 ![PulsePoint Mobile APP UI](https://user-images.githubusercontent.com/40615350/145330164-98421295-1b06-4b61-bb95-75437415a0d2.png)
+
+
+# Metadata Summary
+
+| **Columns**        | **Description**                           | **Data Type**  |
+| ------------------ | ----------------------------------------- | -------------- |
+| id                 | Contains record id                        | numeric, int   |
+| type               | Incident type (recent or active)          | object         |
+| title              | Title of the incident (e.g., Medical Emergency, Fire)              | object         |
+| agency             | Agency name (e.g., fire departments, emergency medical services)                              | object         |
+| location           | Location where the incident took place   | object         |
+| timestamp\_time    | Time when the incident record was logged | object         |
+| date\_of\_incident | Date when the incident record was logged     | datetime       |
+| description        | Emergency code description (e.g., **E53** - refers to **Fire Engine Truck** )       | object         |
+| duration           | Duration of the incident                  | object         |
+| Incident\_logo     | Logo of the incident                      | object         |
+| agency\_logo       | Logo of the agency                        | object         |
+
