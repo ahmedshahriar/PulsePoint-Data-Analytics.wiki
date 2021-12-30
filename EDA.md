@@ -257,7 +257,7 @@ map_USA.add_child(occurences)
 | 5. Ohio   | 14440 | OH   |
 
 ### Occurrence Timeline
-#### Animate geo-scatter plot
+**Animate geo-scatter plot**
 
 ![](https://github.com/ahmedshahriar/PulsePoint-Data-Analytics/blob/main/files/pulsepoint_incidents_by_states_800px.gif)
 
