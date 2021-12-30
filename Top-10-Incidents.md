@@ -72,6 +72,7 @@ def plot_top_incident_by_time(title):
 ![Traffic Collision](https://user-images.githubusercontent.com/40615350/147728818-8942cbf3-283b-4069-afa1-137597cbe114.png)
 
 ## Fire Alarm
+![Fire Alarm](https://user-images.githubusercontent.com/40615350/147740574-90ef6bb9-925c-4faf-83a8-4f2f187a58a2.png)
 
 ## Alarm
 ![Alarm](https://user-images.githubusercontent.com/40615350/147728771-653aa814-46fa-4710-a82c-f46565c6c1db.png)
