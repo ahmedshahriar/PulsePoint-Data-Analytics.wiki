@@ -190,3 +190,92 @@ ca_province_dic = {
 ca_province_dict = {k.lower():v for k,v in ca_province_dic.items()}
 pulse_point_df['state']  = pulse_point_df['state'].str.lower().map(ca_province_dict).fillna(pulse_point_df.state)
 ```
+#### Other Noises
+
+There could be some instances where the character length of the state is more than 2
+
+```
+mask = pulse_point_df.state.apply(lambda x:len(x)>2)
+display(pulse_point_df[mask].state)
+
+# keeping only the first segment
+pulse_point_df[mask].state.apply(lambda x: x.split()[0])
+```
+
+## Time
+
+### Conversion 
+
+**From time string to seconds**
+
+**For example - "1 h 34 m" will be 94*60 = 5640 seconds**
+```
+#https://stackoverflow.com/a/57846984/11105356
+
+UNITS = {'s':'seconds', 'm':'minutes', 'h':'hours', 'd':'days', 'w':'weeks'}
+
+# chance of having days and weeks is none 
+
+def convert_to_seconds(s):
+    s = s.replace(" ","")
+    return int(timedelta(**{
+        UNITS.get(m.group('unit').lower(), 'seconds'): int(m.group('val'))
+        for m in re.finditer(r'(?P<val>\d+)(?P<unit>[smhdw]?)', s, flags=re.I)
+    }).total_seconds())
+
+# convert_to_seconds("1 h 34 m")
+
+# extract duration total time from “duration” column text
+pulse_point_df["duration_in_seconds"] = pulse_point_df.duration.apply(lambda x:convert_to_seconds(x))
+```
+
+### New Features
+
+```
+pulse_point_df["day_name"], pulse_point_df["weekday"] = pulse_point_df.date_of_incident.dt.day_name(), pulse_point_df.date_of_incident.dt.weekday
+
+pulse_point_df["month_name"] = pulse_point_df.date_of_incident.dt.month_name()
+
+
+## more features
+
+pulse_point_df.date_of_incident.dt.month_name()
+pulse_point_df.date_of_incident.dt.month
+
+pulse_point_df.date_of_incident.dt.day
+pulse_point_df.date_of_incident.dt.day_name()
+
+pulse_point_df.date_of_incident.dt.weekday
+pulse_point_df.date_of_incident.dt.isocalendar().week
+```
+
+### Time of the day
+
+I assigned **Daytime** values based on the **time range** below - 
+
+| Time of the Day | Range |
+| ----------- | ----------- |
+| Morning | 5 AM to 11:59 AM|
+| Afternoon | 12PM to 4:59 PM |
+| Evening | 5 PM to 8:59 PM|
+| Night | 9 PM to 11:59 PM |
+| Midnight | 12 AM to 4:59 AM|
+
+```
+# https://stackoverflow.com/a/70018607/11105356
+
+def time_range(time):
+  hour = datetime.strptime(time, '%I:%M %p').hour
+  if hour > 20:
+      return "Night"
+  elif hour > 16:
+      return "Evening"
+  elif hour > 11:
+      return "Afternoon"
+  elif hour > 4:
+      return "Morning"
+  else:
+      return "Midnight"
+
+pulse_point_df["time_of_the_day"] = pulse_point_df.timestamp_time.apply(lambda time: time_range(time))
+```
