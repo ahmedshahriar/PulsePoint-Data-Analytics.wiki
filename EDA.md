@@ -67,7 +67,7 @@ Issues -
 
 Adding city and country names will help to get the appropriate location
 
-### Script
+#### Script
 
 ```
 from geopy.geocoders import Nominatim # reverse geocoding
@@ -162,4 +162,164 @@ pulse_point_city_df['location'].loc[~canada_mask] = pulse_point_city_df['locatio
 # fetch geolocation
 %%time
 location_df = pulse_point_city_df.location.progress_apply(lambda x:get_geocode(str(x.strip()))).apply(pd.Series)
+location_df.columns = ['longitude', 'latitude']
+pulse_point_city_df = pulse_point_city_df.join(location_df) # pulse_point_city_df will be used later
+```
+
+**Top 5 Cities by agency engagement -** 
+
+| **Name**     | **Count** | **State**  |
+| ------------ | ---------| -------------- |
+| 1. LOS ANGELES   | 7449 | CA   |
+| 2. MILWAUKEE   | 4404 | WI   |
+| 3. COLUMBUS   | 4115 | OH   |
+| 4. CLEVELAND   | 3977 | OH   |
+| 5. ROCKFORD   | 2950 | IL   |
+
+### Heat Map
+![](https://github.com/ahmedshahriar/PulsePoint-Data-Analytics/blob/main/files/pulse_point_us_states_heatmap.png)
+
+#### Script
+
+```
+import folium
+import geopandas
+from folium.plugins import HeatMap
+geometry = geopandas.points_from_xy(pulse_point_city_df.longitude, pulse_point_city_df.latitude)
+geo_df = geopandas.GeoDataFrame(pulse_point_city_df[['city','count','longitude', 'latitude']], geometry=geometry)
+
+map = folium.Map(location = [48, -102], tiles='Cartodb dark_matter', zoom_start = 4)
+
+heat_data = [[point.xy[1][0], point.xy[0][0]] for point in geo_df.geometry ]
+HeatMap(heat_data).add_to(map)
+map
+
+```
+
+### Bubble map
+![map_circle_overlays](https://user-images.githubusercontent.com/40615350/147723334-61e3ffc2-00b2-48b6-8319-5e7151eae3c4.png)
+
+#### Script
+
+```
+import folium
+import geopandas
+from folium.plugins import HeatMap
+
+# to avoid recursion depth issue change latitude,longitude type to float
+# https://github.com/python-visualization/folium/issues/1105
+
+pulse_point_city_df['latitude'] = pulse_point_city_df['latitude'].astype(float)
+pulse_point_city_df['longitude'] = pulse_point_city_df['longitude'].astype(float)
+
+map_USA = folium.Map(location=[48, -102], 
+                     zoom_start=4, 
+                     prefer_canvas=True,
+                     )
+
+
+occurences = folium.map.FeatureGroup()
+n_mean = pulse_point_city_df['count'].mean()
+
+for lat, lng, number, city in zip(pulse_point_city_df['latitude'],
+                                        pulse_point_city_df['longitude'],
+                                        pulse_point_city_df['count'],
+                                        pulse_point_city_df['city']):
+  occurences.add_child(
+      folium.vector_layers.CircleMarker(
+          [lat, lng],
+          radius=number/(n_mean/3), # radius for number of occurrences
+          color='yellow',
+          fill=True,
+          fill_color='blue',
+          fill_opacity=0.4,
+          # tooltip = city
+          tooltip=str(number)+','+str(city)[:21], # can be displayed max 21 character 
+          # most of the city names contain 5-20 characters 
+          # check pulse_point_city_df.city.apply(len).plot();
+          # get more from tooltip https://github.com/python-visualization/folium/issues/1010#issuecomment-435968337
+      )
+  )
+
+map_USA.add_child(occurences)
+
+```
+## State
+
+**Top 5 States by agency engagement -** 
+
+| **Name**     | **Count** | **Abbreviation**  |
+| ------------ | ---------| -------------- |
+| 1. California   | 70989 | CA   |
+| 2. Florida   | 23213 | FL   |
+| 3. Virginia   | 16016 | VA   |
+| 4. Washington   | 15532 | WA   |
+| 5. Ohio   | 14440 | OH   |
+
+### Occurrence Timeline
+#### Animate geo-scatter plot
+
+![](https://github.com/ahmedshahriar/PulsePoint-Data-Analytics/blob/main/files/pulsepoint_incidents_by_states_800px.gif)
+
+#### Script
+
+```
+import folium
+import pandas as pd
+import numpy as np
+import pdpipe as pdp
+import plotly.express as px
+
+df_state_incident = pulse_point_df.groupby(["date_of_incident", 
+                                      "state"],
+                                     as_index=False).count()[['date_of_incident', 
+                                     'state', 'title']].reset_index(drop=True).rename(columns={'date_of_incident':'date',
+                                                                                               'title':'count'})
+
+df_state_incident.columns = ['date', 'state', 'count']
+
+# set the size of the geo bubble
+def set_size(value):
+    '''
+    Takes the numeric value of a parameter to visualize on a map (Plotly Geo-Scatter plot)
+    Returns a number to indicate the size of a bubble for a country which numeric attribute value 
+    was supplied as an input
+    '''
+    result = np.log(1+value)
+    if result < 0:
+        result = 0.1
+    return result
+
+pipeline = pdp.PdPipeline([
+    pdp.ApplyByCols('count', set_size, 'size', drop=False),
+])
+
+agg_incident_data = pipeline.apply(df_state_incident)
+
+agg_incident_data.fillna(0, inplace=True)
+agg_incident_data = agg_incident_data.sort_values(by='date', ascending=True)
+agg_incident_data.date = agg_incident_data.date.dt.strftime('%Y-%m-%d') # convert  to string object
+
+
+fig = px.scatter_geo(
+    agg_incident_data, locations="state", locationmode='USA-states',
+    scope="usa",
+    color="count", 
+    size='size', hover_name="state", 
+    range_color= [0, 2000], 
+    projection="albers usa", animation_frame="date", 
+    title='PulsePoint Incidents: Local Emergencies By State', 
+    color_continuous_scale="portland"
+    )
+
+fig.show()
+```
+
+## US States Geolocation
+
+### Scrape the US States data
+
+```
+# https://developers.google.com/public-data/docs/canonical/states_csv
+pd.read_html("https://developers.google.com/public-data/docs/canonical/states_csv")[0]
 ```
